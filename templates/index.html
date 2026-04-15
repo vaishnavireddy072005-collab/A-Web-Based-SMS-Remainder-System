@@ -3,48 +3,233 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Salary SMS Dashboard</title>
+    <title>Salary SMS Portal</title>
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .drag-active {
+            border-color: #3b82f6 !important;
+            background-color: #eff6ff !important;
+        }
+    </style>
 </head>
-<body class="bg-gray-50 font-sans min-h-screen flex items-center justify-center">
+<body class="bg-gray-50 min-h-screen flex items-center justify-center p-4 antialiased text-gray-800">
 
-    <div class="max-w-md w-full bg-white shadow-2xl rounded-2xl p-8 border border-gray-100">
-        <div class="text-center mb-8">
-            <div class="bg-blue-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
-                <i class="fa-solid fa-paper-plane text-blue-600 text-2xl"></i>
+    <main class="w-full max-w-lg bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-gray-100 overflow-hidden transition-all">
+        
+        <!-- Header Section -->
+        <div class="px-8 pt-8 pb-6 text-center border-b border-gray-50">
+            <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-brand-50 mb-4 shadow-sm border border-brand-100">
+                <i data-lucide="message-square-dashed" class="w-8 h-8 text-brand-600"></i>
             </div>
-            <h2 class="text-2xl font-bold text-gray-800">Salary SMS Portal</h2>
-            <p class="text-gray-500 text-sm mt-2">Upload your employee CSV to send automated salary alerts via Twilio.</p>
+            <h1 class="text-2xl font-bold text-gray-900 tracking-tight mb-2">Salary SMS Portal</h1>
+            <p class="text-sm text-gray-500 leading-relaxed max-w-sm mx-auto">
+                Upload employee CSV file to send automated salary notifications via SMS
+            </p>
         </div>
 
-        <form method="POST" enctype="multipart/form-data" class="space-y-6">
-            <div class="border-2 border-dashed border-gray-300 rounded-xl p-6 text-center hover:border-blue-400 transition-colors bg-gray-50 group">
-                <input type="file" name="file" id="fileInput" accept=".csv" required class="hidden">
-                <label for="fileInput" class="cursor-pointer">
-                    <i class="fa-solid fa-cloud-arrow-up text-3xl text-gray-400 group-hover:text-blue-500 mb-2"></i>
-                    <p id="fileName" class="text-sm text-gray-600 font-medium">Click to select CSV file</p>
-                    <p class="text-xs text-gray-400 mt-1">Columns required: Name, Phone</p>
-                </label>
-            </div>
+        <div class="p-8 pt-6">
+            <!-- Alert Section Placeholders (Jinja2 Compatible) -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="mb-6 space-y-3">
+                        {% for category, message in messages %}
+                            {% if category == 'success' %}
+                                <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl flex items-start text-sm font-medium">
+                                    <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600 mr-2 shrink-0 mt-0.5"></i>
+                                    <span>{{ message }}</span>
+                                </div>
+                            {% else %}
+                                <div class="bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-xl flex items-start text-sm font-medium">
+                                    <i data-lucide="alert-circle" class="w-5 h-5 text-red-600 mr-2 shrink-0 mt-0.5"></i>
+                                    <span>{{ message }}</span>
+                                </div>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
 
-            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl shadow-lg shadow-blue-200 transition-all transform hover:-translate-y-1 active:scale-95 flex items-center justify-center gap-2">
-                <i class="fa-solid fa-bolt text-sm"></i>
-                Upload & Dispatch SMS
-            </button>
-        </form>
+            <form method="POST" enctype="multipart/form-data" id="uploadForm" class="space-y-6">
+                <!-- Info Panel -->
+                <div class="bg-gray-50 border border-gray-200 rounded-xl p-4 flex items-start gap-3">
+                    <i data-lucide="info" class="w-5 h-5 text-gray-400 shrink-0 mt-0.5"></i>
+                    <div>
+                        <h3 class="text-sm font-semibold text-gray-700 mb-2">Required CSV Columns</h3>
+                        <div class="flex flex-wrap gap-2">
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-semibold tracking-wide uppercase bg-white border border-gray-200 text-gray-600 shadow-sm">Name</span>
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-semibold tracking-wide uppercase bg-white border border-gray-200 text-gray-600 shadow-sm">Mobile Number</span>
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-semibold tracking-wide uppercase bg-white border border-gray-200 text-gray-600 shadow-sm">Message</span>
+                        </div>
+                    </div>
+                </div>
 
-        <div class="mt-8 pt-6 border-t border-gray-100 text-center text-xs text-gray-400">
-            <p>Powered by Python, Flask & Twilio API</p>
+                <!-- Upload Section -->
+                <div class="relative group">
+                    <input type="file" name="file" id="fileInput" accept=".csv" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" required>
+                    <div id="dropzone" class="border-2 border-dashed border-gray-200 rounded-xl p-8 text-center transition-all duration-200 group-hover:border-brand-400 group-hover:bg-brand-50/30 bg-gray-50 flex flex-col items-center justify-center min-h-[180px]">
+                        
+                        <div id="uploadIcon" class="w-12 h-12 mb-4 rounded-full bg-white shadow-sm border border-gray-100 flex items-center justify-center group-hover:scale-110 transition-transform duration-200">
+                            <i data-lucide="upload-cloud" class="w-6 h-6 text-gray-400 group-hover:text-brand-600 transition-colors"></i>
+                        </div>
+                        
+                        <div id="fileInfo" class="hidden flex-col items-center">
+                            <div class="w-12 h-12 mb-4 rounded-full bg-brand-100 flex items-center justify-center shadow-inner">
+                                <i data-lucide="file-spreadsheet" class="w-6 h-6 text-brand-600"></i>
+                            </div>
+                        </div>
+
+                        <p id="promptText" class="text-sm font-medium text-gray-700 mb-1">
+                            Drag & drop your CSV here, or <span class="text-brand-600 font-semibold cursor-pointer group-hover:underline">browse files</span>
+                        </p>
+                        <p id="fileNameDisplay" class="text-sm font-semibold text-brand-700 hidden text-center truncate w-full max-w-[250px] mb-1"></p>
+                        <p class="text-xs text-gray-400 font-medium">Accepts .csv format</p>
+                        
+                        <!-- Validation Message -->
+                        <p id="validationMsg" class="hidden text-xs text-red-500 mt-3 font-medium bg-red-50 px-3 py-1 rounded-full border border-red-100"></p>
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <button type="submit" id="submitBtn" class="w-full relative flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 text-white font-medium py-3 px-4 rounded-xl transition-all duration-200 focus:ring-4 focus:ring-brand-100 disabled:opacity-70 disabled:cursor-not-allowed shadow-sm border border-transparent active:scale-[0.98]">
+                    <i data-lucide="send" class="w-4 h-4" id="btnIcon"></i>
+                    <span id="btnText">Upload & Send SMS</span>
+                    
+                    <!-- Loading Spinner (Hidden by default) -->
+                    <i data-lucide="loader-2" class="w-5 h-5 animate-spin hidden absolute" id="loadingSpinner"></i>
+                </button>
+            </form>
         </div>
-    </div>
+
+        <!-- Footer -->
+        <div class="bg-gray-50 px-8 py-5 border-t border-gray-100 text-center">
+            <p class="text-[11px] tracking-wide text-gray-400 font-semibold uppercase flex items-center justify-center gap-1.5">
+                Powered by Flask, Pandas & Twilio API
+            </p>
+        </div>
+    </main>
 
     <script>
-        document.getElementById('fileInput').onchange = function() {
-            document.getElementById('fileName').innerHTML = this.files[0].name;
-            document.getElementById('fileName').classList.add('text-blue-600');
-        };
-    </script>
+        // Initialize Icons
+        lucide.createIcons();
 
+        const fileInput = document.getElementById('fileInput');
+        const dropzone = document.getElementById('dropzone');
+        const fileNameDisplay = document.getElementById('fileNameDisplay');
+        const promptText = document.getElementById('promptText');
+        const fileInfo = document.getElementById('fileInfo');
+        const uploadIcon = document.getElementById('uploadIcon');
+        const validationMsg = document.getElementById('validationMsg');
+        
+        const form = document.getElementById('uploadForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const btnText = document.getElementById('btnText');
+        const btnIcon = document.getElementById('btnIcon');
+        const loadingSpinner = document.getElementById('loadingSpinner');
+
+        // Drag & Drop visual feedback
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            fileInput.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.stopPropagation();
+            e.preventDefault();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            fileInput.addEventListener(eventName, () => {
+                dropzone.classList.add('drag-active');
+            }, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            fileInput.addEventListener(eventName, () => {
+                dropzone.classList.remove('drag-active');
+            }, false);
+        });
+
+        // File selection handler
+        fileInput.addEventListener('change', function(e) {
+            const file = this.files[0];
+            validationMsg.classList.add('hidden');
+            
+            if (file) {
+                // File type validation
+                if (!file.name.toLowerCase().endsWith('.csv')) {
+                    validationMsg.textContent = 'Please select a valid CSV file.';
+                    validationMsg.classList.remove('hidden');
+                    this.value = ''; // clear input
+                    resetDropzone();
+                    return;
+                }
+
+                // Update UI for selected file
+                promptText.classList.add('hidden');
+                uploadIcon.classList.add('hidden');
+                
+                fileInfo.classList.remove('hidden');
+                fileInfo.classList.add('flex');
+                
+                fileNameDisplay.textContent = file.name;
+                fileNameDisplay.classList.remove('hidden');
+            } else {
+                resetDropzone();
+            }
+        });
+
+        function resetDropzone() {
+            promptText.classList.remove('hidden');
+            uploadIcon.classList.remove('hidden');
+            fileInfo.classList.add('hidden');
+            fileInfo.classList.remove('flex');
+            fileNameDisplay.classList.add('hidden');
+            fileNameDisplay.textContent = '';
+        }
+
+        // Form submission handler
+        form.addEventListener('submit', function(e) {
+            // Check if file is selected
+            if (!fileInput.files.length) {
+                e.preventDefault();
+                validationMsg.textContent = 'Please select a CSV file first.';
+                validationMsg.classList.remove('hidden');
+                return;
+            }
+
+            // Disable button and show loading state
+            submitBtn.disabled = true;
+            btnText.classList.add('invisible');
+            btnIcon.classList.add('invisible');
+            loadingSpinner.classList.remove('hidden');
+            
+            // Allow form submission to proceed
+        });
+    </script>
 </body>
 </html>

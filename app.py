@@ -36,8 +36,12 @@ def send_sms(to_number, text):
 # Flask app
 app = Flask(__name__)
 
-@app.route("/", methods=["GET", "POST"])
-def index():
+@app.route("/")
+def landing():
+    return render_template("landing.html")
+
+@app.route("/dashboard", methods=["GET", "POST"])
+def dashboard():
     if request.method == "POST":
         file = request.files.get("file")
 
